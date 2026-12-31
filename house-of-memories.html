@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>House of Memories</title>
+<meta name="claude:search" content="A small Arabic first-person game in a painterly anime sunset meadow with foxes, rabbits and cats. The player finds a rabbit with a question, gets a key, opens the door and opens three paintings holding monthly letters, new year wishes and shared memories.">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Readex+Pro:wght@300;500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font:300 16px/1.9 "Readex Pro",Tahoma,sans-serif;text-align:center;color:#40263a;background:linear-gradient(#3d3b78,#a96595 30%,#ff9d76 48%,#ffd59a 56%,#c98a6a)}
+canvas{display:block;touch-action:none}
+button{font:500 16px "Readex Pro",Tahoma,sans-serif;border:0;border-radius:30px;background:#e8677f;color:#fff;padding:10px 24px;cursor:pointer}
+[hidden]{display:none!important}
+#pad{position:fixed;left:18px;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:128px;height:128px;border:2px solid #fff9;border-radius:22px;background:#2a1a3a55;touch-action:none}
+#knob{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:14px;background:#fffc;pointer-events:none}
+#act{position:fixed;right:14px;bottom:calc(60px + env(safe-area-inset-bottom,0px));max-width:52vw}
+#hint{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;margin:0;padding:5px 12px;border-radius:20px;background:#fff6eadd;pointer-events:none}
+#card{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#24123299}
+.paper{background:#fff8ec;width:min(86vw,420px);max-height:84%;overflow:auto;padding:20px;border-radius:18px;border:7px solid #8a5636;box-shadow:0 0 50px #ffb86b88}
+h1{font:700 26px/1.7 "Aref Ruqaa",serif;margin:0 0 8px}
+#body{white-space:pre-line}
+#extra{display:grid;gap:12px;margin-bottom:12px}
+.pic{background:#f7dfc0;color:#40263a;border:6px solid #8a5636;border-radius:6px;font-size:15px;padding:8px}
+.pic i{display:block;font:normal 54px/1.3 serif}
+.ema{background:#d9a870;border:2px solid #8a5636;padding:14px 10px 8px;clip-path:polygon(0 14px,50% 0,100% 14px,100% 100%,0 100%);direction:ltr}
+.tree{border-inline-start:8px solid #6b4330;padding-inline-start:10px;display:grid;gap:10px}
+.row{direction:ltr;text-align:left;border-bottom:1px dashed #c9a27c;padding:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;direction:rtl}
+.tile{min-height:70px;font-size:26px;background:#f7dfc0;color:#40263a;border-radius:12px;padding:4px}
+.tile:disabled{opacity:.6}
+.tile.on{background:#ff8fb1;transform:scale(1.1)}
+#pad{width:150px;height:150px;border-radius:50%}
+#knob{left:43px;top:43px;width:60px;height:60px;border-radius:50%}
+.fw{position:fixed;inset:0;z-index:5;background:#140a2899}
+.hny{position:fixed;top:40%;width:100%;z-index:6;font-size:30px;font-weight:500;color:#fff;text-shadow:0 0 14px #ff7fb0;direction:ltr;pointer-events:none}
+</style>
+</head>
+<body>
+<p id="hint"></p>
+<div id="pad"><div id="knob"></div></div>
+<button id="act" hidden></button>
+<div id="card" hidden><div class="paper"><h1 id="t" dir="auto"></h1><p id="body"></p><div id="extra"></div><button id="next"></button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const names=["الأول","التاني","التالت","الرابع","الخامس","السادس","السابع","التامن"];
+const letters=[
+"في البداية، انا كنت خايف أحب مرة تانية واتخذل، لكن لحد دلوقتي انا ممتن للوقت اللي قررت اتغلب فيه على خوفي وابقى معاك، لاني مش هندم ابدا اني اديت علاقتنا فرصة",
+"انا عرفتك ببطء، لحد دلوقتي أنا عايز وحابب أعرفك أكتر، لان كل مرة بعرف حاجة ولو كانت صغيرة عنك بحبك أكتر، وبفرح اكتر انك وثقت فيا عشان تعرفني حاجة كمان",
+"بعد مشاكل كتير حصلت بيننا، وبعد انفصالنا اللي كنت فاكره نهاية كل حاجة بيننا فعلا، عرفت قد ايه كنت بحبك وقد ايه مفيش حاجة أهم من اني اكون معاك .. اسف على كل حاجة حصلت، وشكرا انك اديتني فرصة تانية♡",
+"بعد وقت طويل بيننا من اني كنت خايف من اننا ننفصل تاني او يحصل مشكلة تاني، او ان كل دا مؤقت، بعد ما كنت بفكر في النهاية بس لدرجة اني مكنتش عارف اكون مبسوط، انا أخيرا بدأت أعرف أعيش في اللحظة اللي بنشارك بعض فيها حاجات انا مجربتهاش في حياتي، اخيرا بقيت بقدر اكون مبسوط بنسبة 100% من غير ما عقلي ينكد عليا ويقولي ان دا هيخلص في يوم من الأيام .. حتى لو خلص، خليك عارف اني كنت وهفضل ممتن لكل حاجة حلوة حسستني بيها وعملتها عشاني",
+"احنا بقينا بتشارك حاجات كتير اوي، بنشوف مسلسلات مع بعض وبنسمع أغاني سوا وبنلعب سوا وبقى عندنا عيال بنربيهم مع بعض، يومي كله بقى عبارة عن مالك ونواه ونايلا وليلي وشهد، انا محظوظ فشخ صح؟",
+"ايوا حصلت بيننا مشاكل تاني يعني، كنت مضغوط وتعبان وحاجات كتير حصلت معاك والظروف مكانتش في صفنا أبدًا، بس هي كل علاقة لازم تعدي بحاجات زي دي صح؟ مهما حصل، أنا بحبك وهفضل أحبك واختار اني أكون معاك في كل حالاتك، وانا فرحان اننا عدينا من دا أخيرًا، رغم انك كنت بتوحشني اوي ولحد دلوقتي بتوحشني",
+"معرفش بس اكتشفنا هواية جديدة سوا، اننا نلعب ماين كرافت بعد ما كنت بلعن وبسب في العيال اللي بيلعبوا وبقول ايه العبط دا، بقيت مهووس بيها عشان أعملك حاجات، مش عشان انا اشوف وتعجبني بس عششان تعجبك انت، عشان تشوف حاجة عملتها وتسقفلي (انا اتجننت ودي آخرة العلاقات السوشيال)",
+"انا متحمس نملاه ذكريات جديدة حلوة، جاهز؟"];
+const $=id=>document.getElementById(id);
+let onNext=null,key=false;
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function btn(l,f,c=""){const b=el("button",c,l);b.onclick=f;return b}
+function card(title,text,label,fn,kids=[]){$("card").hidden=false;$("t").textContent=title;$("body").textContent=text;$("next").hidden=!label;$("next").textContent=label||"";onNext=fn;$("extra").replaceChildren(...kids);document.querySelector(".paper").scrollTop=0}
+$("next").onclick=()=>{$("card").hidden=true;if(onNext)onNext()};
+const wishes=["More laughter over the most ridiculous things.","More songs that become ours.","More games, bl series and more of my little pony.","More patience on the difficult days.","More reasons to be proud of each other.","More dreams that slowly become plans.","One day, a real hug instead of a screen."];
+const did=["watched around 10 bl series (but never finished even half of them)","stayed up together until sunrise for multiple days (we talked so much, but it was so fun that we didn't even notice the time)","listened to a lot of songs together, even sad ones (when we broke up😭)","raised our adorable kids til they made it to school and work","you built me a house in Minecraft (I'm so happy with our little pinky lovely house)","stayed, even when days were hard","even when soome days passed without doing anything, I loved you anyway, and I always will"];
+function pic(icon,title,f){const b=btn(title,f,"pic");b.prepend(el("i","",icon));return b}
+const seen=new Set();let fired=false;
+function finish(k){seen.add(k);gallery();if(seen.size==3&&!fired){fired=true;fireworks()}}
+function gallery(){card("اختار لوحة","",null,null,[
+pic("🦊","رسايل شهورنا",()=>month(0)),
+pic("🐱","seven things I wish in 2027",()=>pages("seven things I wish in 2027",wishes,"ema","🌸 ",0)),
+pic("⭐","what we did together",()=>pages("what we did together",did,"row","⭐ ",0))])}
+function pages(title,list,cls,icon,i){const last=i===list.length-1;$("body").dir="auto";
+card(title,icon+list[i],last?"رجوع للوحات":"اللي بعدها",last?()=>finish(title):()=>pages(title,list,cls,icon,i+1),last?[]:[btn("رجوع للوحات",gallery)])}
+const read=i=>card("الشهر "+names[i],letters[i],i<7?"اللعبة اللي بعدها":"رجوع للوحات",()=>i<7?month(i+1):finish("letters"));
+const mix=a=>a.sort(()=>Math.random()-.5);
+function grid(title,how,labels,tap){const g=el("div","grid","");g.append(...labels.map((l,i)=>{const c=btn(l,()=>tap(i,c,g),"tile");return c}));card("الشهر "+title,how,null,null,[g,btn("رجوع للوحات",gallery)]);return g}
+const games=[
+win=>{let n=0;grid(names[0],"دوس على القلب 10 مرات عشان تغلب خوفك",["🤍"],(i,c)=>{c.textContent=++n>5?"❤️":"🩷";c.style.fontSize=28+n*4+"px";if(n==10)win()})},
+win=>{let n=0;grid(names[1],"اعرفني حتة حتة: افتح كل المربعات",Array(9).fill("❔"),(i,c)=>{c.textContent="💗";c.disabled=true;if(++n==9)setTimeout(win,500)})},
+win=>{const d=mix(["💔","💔","🫶","🫶","💍","💍"]);let one=null,n=0,busy=false;grid(names[2],"رجّع كل اتنين لبعض",Array(6).fill("❔"),(i,c)=>{if(busy||c===one||c.disabled)return;c.textContent=d[i];if(!one){one=c;return}const o1=one;one=null;if(o1.textContent===d[i]){c.disabled=o1.disabled=true;if(++n==3)setTimeout(win,500)}else{busy=true;setTimeout(()=>{c.textContent=o1.textContent="❔";busy=false},700)}})},
+win=>{let n=0,at=4;const g=grid(names[3],"عيش اللحظة: امسك القلب 5 مرات",Array(9).fill(""),i=>{if(i===at&&++n==5){clearInterval(t);win()}else if(i===at)move()});const move=()=>{at=(at+1+Math.floor(Math.random()*8))%9;[...g.children].forEach((c,i)=>c.textContent=i===at?"💖":"")};move();const t=setInterval(()=>g.isConnected?move():clearInterval(t),1000)},
+win=>{const icons=["📺","🎧","🎮","🧸"],seq=Array.from({length:4},()=>Math.floor(Math.random()*4));let n=0,busy=true;
+const g=grid(names[4],"يومنا سوا: بص على الترتيب وبعدين دوس بنفس الترتيب",icons,i=>{if(busy)return;flash(i);if(i!==seq[n]){n=0;busy=true;setTimeout(play,900)}else if(++n==4){busy=true;setTimeout(()=>{if(g.isConnected)win()},500)}});
+const flash=i=>{const c=g.children[i];c.classList.add("on");setTimeout(()=>c.classList.remove("on"),450)};
+const play=()=>{seq.forEach((x,j)=>setTimeout(()=>flash(x),j*700));setTimeout(()=>busy=false,2800)};setTimeout(play,600)},
+win=>{let n=0;const h=Array(9).fill(0);grid(names[5],"عدّي الغيوم: دوس على كل سحابة مرتين",Array(9).fill("⛈️"),(i,c)=>{c.textContent=++h[i]>1?"☀️":"☁️";if(h[i]==2&&++n==9)setTimeout(win,500)})},
+win=>{const d=Math.floor(Math.random()*9);grid(names[6],"كسّر البلوكات لحد ما تلاقي الألماظة",Array(9).fill("🟫"),(i,c)=>{c.textContent=i===d?"💎":"🕳️";if(i===d)setTimeout(win,600)})}];
+const month=i=>i<7?games[i](()=>read(i)):read(i);
+function fireworks(){const c=el("canvas","fw",""),t=el("div","hny","happy new year baby!"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;document.body.append(c,t);let q=[],n=0;
+c.onclick=()=>{c.remove();t.remove()};
+(function f(){if(!c.isConnected)return;x.globalCompositeOperation="destination-out";x.fillStyle="#0003";x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation="source-over";
+if(n++%28==0){const X=Math.random()*c.width,Y=Math.random()*c.height*.6,h=Math.random()*360;for(let i=0;i<60;i++){const a=i/60*6.283,v=1+Math.random()*3;q.push([X,Y,Math.cos(a)*v,Math.sin(a)*v,h,60])}}
+q=q.filter(d=>--d[5]>0);for(const d of q){d[0]+=d[2];d[1]+=d[3];d[3]+=.035;x.fillStyle=`hsl(${d[4]},95%,70%)`;x.fillRect(d[0],d[1],3,3)}requestAnimationFrame(f)})()}
+const intro=()=>card("ليك إنت 💌","كملنا 7 شهور سوا، عدوا بسرعة جدا صح؟ أنا مبسوط وعايز نكمل لحد سنة وأكتر، أنا بحبك","اقفل الرسالة",gallery);
+const who=["ايف","فيلي","اورفيوس"];
+const ask=()=>card("رسالة من الأرنب 💌","مين اكتر حد بتحبه في العالم؟",null,null,who.map(n=>btn(n,()=>card("🔑",who.filter(x=>x!==n).join(" و")+" زعلوا، بس خد المفتاح هسامحك المرة دي","خد المفتاح",()=>{key=true}))));
+function game(){
+const R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.6));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.fog=new THREE.Fog(0xe79a82,25,85);
+const C=new THREE.PerspectiveCamera(68,1,.1,300);C.rotation.order="YXZ";C.position.set(0,1.8,5);
+const size=()=>{R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};size();onresize=size;
+S.add(new THREE.HemisphereLight(0xc7a8ff,0x5a6a35,.75));
+const sun=new THREE.DirectionalLight(0xffa45c,1.1);sun.position.set(-18,14,-20);sun.target.position.set(0,0,-30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:90});S.add(sun,sun.target);
+const rnd=(a,b)=>a+Math.random()*(b-a),path=z=>Math.sin(z*.12);
+const ball=new THREE.SphereGeometry(.5,20,16),cube=new THREE.BoxGeometry(1,1,1),cone=new THREE.ConeGeometry(.5,1,16),cyl=new THREE.CylinderGeometry(.35,.5,1,10),M={};
+const mat=c=>M[c]=M[c]||new THREE.MeshStandardMaterial({color:c,roughness:.9});
+function add(g,c,w,h,d,x,y,z,P=S){const m=new THREE.Mesh(g,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;P.add(m);return m}
+add(cube,0x4f6b2c,140,1,150,0,-.5,-35);
+for(let z=10;z>-58;z-=.7)add(ball,0xb98a62,rnd(2,2.6),.06,1.4,path(z),0,z).castShadow=false;
+const time={value:0},o=new THREE.Object3D(),col=new THREE.Color();
+function many(g,m,n,place){const f=new THREE.InstancedMesh(g,m,n);for(let i=0;i<n;i++){place(i,o,col);o.updateMatrix();f.setMatrixAt(i,o.matrix);f.setColorAt(i,col)}S.add(f);return f}
+const blade=new THREE.PlaneGeometry(.08,.55,1,3);blade.translate(0,.27,0);const v=blade.attributes.position;for(let i=0;i<v.count;i++)v.setX(i,v.getX(i)*(1-v.getY(i)/.6));
+const gm=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,emissive:0x1d2608});
+gm.onBeforeCompile=sh=>{sh.uniforms.time=time;sh.vertexShader="uniform float time;\n"+sh.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\ntransformed.x+=sin(time*1.8+instanceMatrix[3][0]*.6+instanceMatrix[3][2]*.4)*position.y*position.y*.5;")};
+const off=(x,z,d)=>Math.abs(x-path(z))<d?x+(x<path(z)?-d:d):x;
+many(blade,gm,26000,(i,o,c)=>{const z=rnd(-60,12);o.position.set(off(rnd(-17,17),z,1.3),0,z);o.rotation.set(rnd(-.2,.2),rnd(0,6.3),0);o.scale.setScalar(rnd(.6,1.4));c.setHSL(rnd(.19,.29),.55,rnd(.28,.48))});
+many(new THREE.DodecahedronGeometry(.09),new THREE.MeshLambertMaterial({emissive:0x333333}),600,(i,o,c)=>{const z=rnd(-56,10);o.position.set(off(rnd(-15,15),z,1.6),rnd(.2,.45),z);o.scale.setScalar(rnd(.6,1.1));c.set([0xffffff,0xff9fc0,0xffd36b,0xb9a0ff][i%4])});
+const trees=[];for(let i=0;i<100;i++){const x=(i%2?1:-1)*rnd(14,32),z=rnd(-85,14),h=rnd(3,5);trees.push([x,z,h]);add(cyl,0x5d3a28,.8,h,.8,x,h/2,z)}
+many(new THREE.CircleGeometry(.42,5),new THREE.MeshLambertMaterial({side:THREE.DoubleSide,emissive:0x221408}),15000,(i,o,c)=>{const k=i%100,[x,z,h]=trees[k],a=rnd(0,6.3),b=Math.acos(rnd(-1,1)),r=rnd(1.4,2.4);o.position.set(x+Math.sin(b)*Math.cos(a)*r,h+1+Math.cos(b)*r*.8,z+Math.sin(b)*Math.sin(a)*r);o.rotation.set(rnd(0,3),rnd(0,3),0);o.scale.setScalar(1);k%5?c.setHSL(rnd(.2,.3),.45,rnd(.22,.4)):c.setHSL(rnd(.93,.98),.65,rnd(.62,.78))});
+const gc=document.createElement("canvas");gc.width=gc.height=64;const x2=gc.getContext("2d"),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,"#fff");gr.addColorStop(.25,"#ffd08acc");gr.addColorStop(1,"#ff904000");x2.fillStyle=gr;x2.fillRect(0,0,64,64);const tex=new THREE.CanvasTexture(gc);
+function glow(x,y,z,s,P=S){const g=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));g.position.set(x,y,z);g.scale.set(s,s,1);P.add(g);return g}
+glow(-55,22,-150,60);
+for(let i=0;i<18;i++){const g=add(ball,[0x6b4d7d,0x7d5578][i%2],rnd(30,50),rnd(14,28),12,-150+i*18,-2,rnd(-125,-105));g.castShadow=false}
+function pet(k,x,z){const a=new THREE.Group(),c=[0xf6ede4,0xd96f2e,0x8d8290][k],h=new THREE.Group(),P=(g,col,w,ht,d,X,y,Z,p=a)=>add(g,col,w,ht,d,X,y,Z,p);
+P(ball,c,.62,.6,1,0,.42,0);h.position.set(0,.8,.45);a.add(h);P(ball,c,.5,.47,.46,0,0,0,h);P(ball,0xfff6ec,.26,.18,.24,0,-.09,.2,h);P(ball,0x2b1c22,.07,.05,.05,0,-.04,.32,h);
+for(const s of[-.14,.14]){P(k?cone:ball,c,k?.2:.13,k?.28:.55,.1,s,k?.28:.42,0,h);P(ball,0x2b1c22,.065,.08,.04,s*.85,.06,.21,h);for(const f of[.3,-.3])P(cyl,c,.14,.3,.14,s*1.4,.15,f)}
+P(ball,k==1?0xfff6ec:c,k==1?.3:.2,k==1?.3:.2,k?.6:.2,0,.55,k?-.75:-.52);a.position.set(x,0,z);a.rotation.y=rnd(0,6.3);a.userData={k,h};S.add(a);return a}
+const pets=[];for(let i=0;i<14;i++)pets.push(pet(i%3,(i%2?1:-1)*rnd(3,11),-2-i*3.7));
+const bun=pet(0,-8,-30);bun.rotation.y=1.2;bun.scale.setScalar(1.3);
+const mail=add(cube,0xff5f95,.6,.4,.06,-8,2.3,-30);glow(-8,2.3,-30.1,2.2);
+add(cube,0xf3dcc0,9,4.6,6,0,2.3,-63);for(const x of[-4.5,-1.4,1.4,4.5])add(cube,0x6b4330,.25,4.6,.25,x,2.3,-59.95);add(cube,0x6b4330,9.3,.25,.25,0,4.5,-59.95);
+const roof=add(new THREE.CylinderGeometry(1,1,1,3),0x9a4458,4,10.4,6,0,5.7,-63);roof.rotation.set(-Math.PI/2,0,Math.PI/2);roof.scale.set(4.4,10.4,2.4);
+add(cube,0x8a6a60,.9,3,.9,2.8,7.6,-64);
+for(const x of[-2.9,2.9]){add(cube,0x6b4330,1.6,1.6,.1,x,2.5,-59.95);add(cube,0xffd98a,1.35,1.35,.12,x,2.5,-59.92).material=new THREE.MeshBasicMaterial({color:0xffd27a});glow(x,2.5,-59.7,3);add(cube,0x6b4330,.08,1.4,.16,x,2.5,-59.9);add(cube,0x8a5636,1.7,.3,.4,x,1.5,-59.8);for(let j=-2;j<3;j++)add(ball,0xff8fb1,.3,.3,.3,x+j*.3,1.75,-59.75)}
+add(cube,0x2a1620,2,3.3,.05,0,1.65,-59.97);const door=new THREE.Group();door.position.set(-1,0,-59.8);S.add(door);add(cube,0x8a5636,2,3.3,.15,1,1.65,0,door);add(ball,0xffd34d,.18,.18,.18,1.7,1.6,.12,door);
+for(const x of[-2,2])for(const z of[-57,-44,-22,-6]){const X=x+path(z);add(cyl,0x4a3428,.16,1.6,.16,X,.8,z);add(cube,0xffdc9a,.35,.45,.35,X,1.75,z);glow(X,1.75,z,1.8)}
+const pts=new Float32Array(600);for(let i=0;i<200;i++)pts.set([rnd(-14,14),rnd(.4,6),rnd(-60,10)],i*3);const fg=new THREE.BufferGeometry();fg.setAttribute("position",new THREE.BufferAttribute(pts,3));const fire=new THREE.Points(fg,new THREE.PointsMaterial({map:tex,size:.3,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(fire);
+const items=[];let carrots=0,stars=0,met=false;
+function item(type,x,z){const g=new THREE.Group();g.position.set(x,0,z);if(type){glow(0,1,0,1.8,g)}else{add(cone,0xff8c32,.35,.9,.35,0,.8,0,g).rotation.x=Math.PI;add(cone,0x5fae3a,.3,.35,.3,0,1.4,0,g);glow(0,.9,0,1.3,g)}S.add(g);items.push({g,type,x,z})}
+[[6,-12],[-11,-8],[11,-25],[-10,-48]].forEach(a=>item(0,...a));
+const frog=new THREE.Group();frog.position.set(2.2,0,-3);S.add(frog);
+add(ball,0x6fbf4a,.9,.6,.8,0,.3,0,frog);for(const x of[-.22,.22]){add(ball,0x6fbf4a,.32,.32,.32,x,.65,.15,frog);add(ball,0x1d2a14,.14,.16,.1,x,.68,.3,frog);add(ball,0x5aa83c,.35,.15,.55,x*2,.08,.15,frog)}
+const rp=new Float32Array(2400);for(let i=0;i<400;i++){const x=rnd(-12,12),y=rnd(0,10),z=rnd(-16,8);rp.set([x,y,z,x,y+.3,z],i*6)}
+const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.BufferAttribute(rp,3));const rain=new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0xcfe0ff,transparent:true,opacity:.45}));rain.frustumCulled=false;S.add(rain);
+function tag(name,a){const c=document.createElement("canvas");c.width=256;c.height=96;const x=c.getContext("2d");x.font="bold 56px sans-serif";x.textAlign="center";x.lineWidth=10;x.strokeStyle="#3b1830";x.strokeText(name,128,66);x.fillStyle="#fff";x.fillText(name,128,66);const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));t.position.y=1.9;t.scale.set(1.6,.6,1);a.add(t)}
+function friend(name,k,x,z,color,size){const a=pet(k,x,z),base=mat([0xf6ede4,0xd96f2e,0x8d8290][k]);a.traverse(m=>{if(m.material===base)m.material=mat(color)});a.scale.setScalar(size);a.rotation.y=0;tag(name,a);return a}
+const kh=friend("خريف",2,0,-55.5,0xc9722f,1.1),john=friend("جون",1,11,-40,0xaebfe8,1.2),nour=friend("نور",0,0,-55.5,0xfff4f8,.75),jay=friend("جاي",2,-11,-18,0x8a5530,.9);
+add(ball,0xc23b4e,.5,.14,.5,0,.62,.36,john);add(ball,0xff7fa8,.3,.16,.12,.18,1.1,.5,nour);
+for(const x of[-.3,.3])add(ball,0x5e371f,.18,.42,.2,x,.75,.5,jay);
+let q=0;
+const near=(a,d=3.5)=>Math.hypot(C.position.x-a.position.x,C.position.z-a.position.z)<d;
+function follow(a,dt){const dx=C.position.x-a.position.x,dz=C.position.z-a.position.z,d=Math.hypot(dx,dz);if(d>2.2){a.position.x+=dx*dt*(d-2)*1.5/d;a.position.z+=dz*dt*(d-2)*1.5/d}a.rotation.y=Math.atan2(dx,dz)}
+const ray=new THREE.Raycaster();let tap=null;
+let yaw=0,pitch=0,look=null,mx=0,my=0,pid=null,last=0,opening=false,done=false,action=null,up=0;
+const pad=$("pad"),knob=$("knob"),cv=R.domElement,b=$("act"),keys={};
+const stick=e=>{const r=pad.getBoundingClientRect(),c=v=>Math.max(-1,Math.min(1,v));mx=c((e.clientX-r.left-75)/52);my=c((e.clientY-r.top-75)/52);knob.style.transform=`translate(${mx*40}px,${my*40}px)`};
+const stop=()=>{pid=null;mx=my=0;knob.style.transform=""};
+pad.onpointerdown=e=>{pid=e.pointerId;pad.setPointerCapture(pid);stick(e)};pad.onpointermove=e=>{if(e.pointerId===pid)stick(e)};pad.onpointerup=pad.onpointercancel=stop;
+cv.onpointerdown=e=>{tap=[e.clientX,e.clientY];look=[e.pointerId,e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(look&&e.pointerId===look[0]){yaw-=(e.clientX-look[1])*.0045;pitch=Math.max(-.5,Math.min(.5,pitch-(e.clientY-look[2])*.003));look=[look[0],e.clientX,e.clientY]}};
+cv.onpointercancel=()=>look=null;
+cv.onpointerup=e=>{look=null;if(opening||!tap||Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>10)return;ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},C);if(ray.intersectObject(frog,true).length)card("عرصة","ليه يا بابا رميتني ليه","قفل")};
+onkeydown=e=>keys[e.code]=1;onkeyup=e=>keys[e.code]=0;
+b.onclick=()=>action&&action();
+const say=x=>{if($("hint").textContent!==x)$("hint").textContent=x};
+R.setAnimationLoop(t=>{
+const dt=Math.min((t-last)/1000,.05),p=C.position,s=t/1000;last=t;time.value=s;action=null;let label="",moving=false;
+if(opening){door.rotation.y=Math.max(-1.7,door.rotation.y-dt*1.5);yaw*=.9;pitch*=.9;p.x*=.92;if(door.rotation.y<-1.4)p.z=Math.max(-59.2,p.z-dt*2.5);if(p.z<=-59.1&&!done){done=true;intro()}}
+else if($("card").hidden){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-my,r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+mx;yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*dt*2;
+moving=Math.hypot(f,r)>.1;const sp=dt*5.5,sn=Math.sin(yaw),cs=Math.cos(yaw);p.x=Math.max(-13,Math.min(13,p.x+(r*cs-f*sn)*sp));p.z=Math.max(-57,Math.min(9,p.z-(f*cs+r*sn)*sp));
+const atBun=!key&&Math.hypot(p.x+8,p.z+30)<4.5,atDoor=p.z<-52&&Math.abs(p.x)<6;
+items.forEach((it,i)=>{it.g.visible=it.g.parent!==null&&(it.type?key:met);it.g.position.y=Math.sin(s*3+i)*.15;if(it.g.visible&&Math.hypot(p.x-it.x,p.z-it.z)<1.8){S.remove(it.g);it.type?stars++:carrots++}});
+if(atBun){label="كلّم الأرنب 🐰";action=!met?()=>card("الأرنب 🐰","انا جعان اوي! هاتلي 4 جزرات وبعدين أديك المفتاح","حاضر",()=>{met=true}):carrots<4?()=>card("الأرنب 🐰","لسه جعان 🥺 معاك "+carrots+" من 4","حاضر"):ask}
+const talk=(n,text,fn)=>()=>card(n,text,"حاضر",fn);
+let goal="";kh.visible=key&&q<3;nour.visible=q>=3;
+if(q==0&&key)q=1;
+if(q==1){goal="معاك المفتاح 🔑 روح للبيت";if(near(kh,4.5)){label="كلّم خريف";action=talk("خريف","انت رايح على فين؟ هاتلي جون الأول",()=>{q=2})}}
+else if(q==2){goal="دوّر على الثعلب جون، قاعد لوحده";if(near(john)){label="خد جون معاك";action=()=>card("جون","يا دينمي","يلا",()=>{q=2.5})}}
+else if(q==2.5){follow(john,dt);goal="رجّع جون لخريف";if(near(kh,5)){label="ادّي جون لخريف";action=()=>{q=3;john.position.set(8,0,-54);kh.position.set(6.5,0,-54)}}}
+else if(q==3){goal="خريف وسّعت من قدام الباب، روح افتحه";if(atDoor){label="افتح الباب 🔑";action=talk("نور","عنجد؟ لا ارجع هاتلي جاي الاول و3 جزرات",()=>{q=4;carrots=0;[[10,-10],[-9,-36],[9,-46]].forEach(a=>item(0,...a))})}}
+else if(q==4){goal="هات جاي 🐶 و3 جزرات 🥕 "+Math.min(carrots,3)+"/3";if(near(jay)){label="خد جاي معاك";action=()=>card("جاي","هاو هاو","يلا",()=>{q=5})}}
+else if(q==5){follow(jay,dt);goal=carrots<3?"جاي معاك! كمّل الجزر 🥕 "+carrots+"/3":"ارجع لنور";if(carrots>=3&&near(nour,5)){label="ادّي نور الحاجة";action=()=>{q=6;nour.position.x=-3}}}
+else if(q==6){goal="يلا افتح الباب ♡";if(atDoor){label="افتح الباب 🔑";action=()=>{opening=true;stop();pad.hidden=$("hint").hidden=true}}}
+say(!key?(!met?"روح للأرنب اللي معاه الظرف الوردي 💌 (على الشمال)":carrots<4?"اجمع الجزر 🥕 "+carrots+"/4":"ارجع للأرنب بالجزر 🐰"):goal);}
+b.hidden=!label;if(label&&b.textContent!==label)b.textContent=label;
+up=moving?up+dt*10:0;if(moving&&!look)pitch*=.95;p.y=1.8+Math.sin(up)*.05;C.rotation.set(pitch,yaw,0);
+pets.forEach((a,i)=>{const{k,h}=a.userData;if(k==0){h.position.y=.55+Math.sin(s*3+i)*.07;h.rotation.x=.6}else if(k==1){h.rotation.z=.3;a.scale.y=.9+Math.sin(s*2+i)*.03}else h.rotation.z=Math.sin(s+i)*.25});
+mail.visible=!key;mail.position.y=2.3+Math.sin(s*3)*.15;mail.rotation.y=s;fire.position.y=Math.sin(s*.8)*.25;
+for(let i=1;i<rp.length;i+=6){let y=rp[i]-dt*9;if(y<0)y+=10;rp[i]=y;rp[i+3]=y+.3}rg.attributes.position.needsUpdate=true;rain.position.set(p.x,0,p.z-3);
+frog.position.y=Math.max(0,Math.sin(s*3))*.12;frog.rotation.y=Math.atan2(p.x-2.2,p.z+3);
+R.render(S,C)});
+}
+try{game()}catch(e){console.error(e);$("pad").hidden=true;intro()}
+</script>
+</body>
+</html>
