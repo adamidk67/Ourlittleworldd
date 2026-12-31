@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>عرصة بيدوّر على بابا</title>
+<meta name="claude:search" content="A small Arabic catching game. A frog hops across a pond on drifting leaves, falls if it misses, and reaches a love message on the far bank.">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;overflow:hidden;background:#24344f}
+body{margin:0;font:400 18px/1.9 "Readex Pro",Tahoma,sans-serif;color:#40263a;text-align:center}
+canvas{width:100%;height:100%;display:block;touch-action:none;background:linear-gradient(#3b4a78,#4d8a86)}
+#card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(82vw,360px);background:#fff8ec;border:6px solid #6fbf4a;border-radius:24px;padding:20px;box-sizing:border-box}
+#card[hidden]{display:none}
+button{font:600 17px "Readex Pro",Tahoma,sans-serif;border:0;border-radius:30px;padding:10px 26px;background:#e8677f;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="لعبة الضفدع"></canvas>
+<div id="card"><p id="t">ليه يا بابا رميتني ليه 🥺<br>دوس على الشاشة عشان عرصة ينط. استنى الورقة تيجي قدامه، وعدّي للناحية التانية.</p><button id="go">يلا</button></div>
+<script>
+const $=id=>document.getElementById(id),c=$("c"),x=c.getContext("2d"),GOAL=10,GAP=90;
+let W,H,row=0,fx,jump=null,playing=false,check=0,falls=0,cam=0,time=0,last=0;
+function size(){W=c.width=c.clientWidth;H=c.height=c.clientHeight;fx=W/2}
+size();onresize=size;
+const still=r=>r===0||r===5||r===GOAL;
+const speed=r=>(r%2?1:-1)*(55+r*9);
+const radius=r=>44-r*1.6;
+const period=()=>Math.max(170,W*.55);
+const count=()=>Math.ceil((W+period())/period());
+function pads(r){const P=period(),L=count()*P;return Array.from({length:count()},(_,k)=>((time*speed(r)+k*P+r*67)%L+L)%L-P/2)}
+function hop(){if(!playing||jump)return;jump={t:0,x:fx}}
+c.onpointerdown=hop;onkeydown=e=>{if(e.code==="Space"||e.code==="ArrowUp")hop()};
+function fall(){falls++;row=check;fx=W/2;jump=null}
+function land(){row++;if(row===GOAL){playing=false;$("t").textContent="عرصة وصل لمالك ♡ (وقع "+falls+" مرة)";$("go").textContent="العب تاني";$("card").hidden=false;return}
+if(row===5)check=5;
+if(!still(row)&&!pads(row).some(px=>Math.abs(px-fx)<radius(row)))fall()}
+function emo(t,X,Y,s){x.font=s+"px serif";x.textAlign="center";x.fillStyle="#fff";x.fillText(t,X,Y)}
+function loop(t){const dt=Math.min((t-last)/1000,.05);last=t;time+=dt;
+x.clearRect(0,0,W,H);
+let k=0;
+if(jump){jump.t+=dt/.28;k=Math.min(jump.t,1);if(k===1){jump=null;k=0;land()}}
+else if(playing&&!still(row)){fx+=speed(row)*dt;if(fx<0||fx>W)fall()}
+cam+=((row+k)*GAP-cam)*Math.min(1,dt*8);
+const Y=r=>H-110-r*GAP+cam;
+for(let r=0;r<=GOAL;r++){
+if(still(r)){x.fillStyle=r===5?"#8fd36b":"#6aa84f";x.fillRect(0,Y(r)-24,W,48);if(r===5)emo("🌸 استراحة 🌸",W/2,Y(r)+7,18)}
+else for(const px of pads(r)){x.fillStyle="#57b35a";x.beginPath();x.moveTo(px,Y(r));x.arc(px,Y(r),radius(r),.4,6);x.fill()}}
+emo("🏠",W/2,Y(GOAL)-30,54);
+emo("🐸",fx,Y(row+k)+14-Math.sin(k*Math.PI)*30,40+Math.sin(k*Math.PI)*14);
+x.strokeStyle="#cfe0ff66";x.beginPath();for(let i=0;i<50;i++){const a=(i*97)%W,b=(i*53+time*500)%H;x.moveTo(a,b);x.lineTo(a-2,b+12)}x.stroke();
+emo("سقطات: "+falls,W/2,34,18);
+requestAnimationFrame(loop)}
+$("go").onclick=()=>{row=check=falls=cam=0;jump=null;fx=W/2;playing=true;$("card").hidden=true};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
